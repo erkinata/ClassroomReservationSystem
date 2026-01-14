@@ -57,7 +57,7 @@ The system is designed with **security** and **data integrity** in mind, utilizi
 
 1.  **Clone the repository**
     ```bash
-    git clone [https://github.com/erkinata/ClassroomReservationSystem.git](https://github.com/erkinata/ClassroomReservationSystem.git)
+    git clone https://github.com/erkinata/ClassroomReservationSystem.git
     ```
 2.  **Configure Database**
     Update the `appsettings.json` file with your SQL Server connection string.
