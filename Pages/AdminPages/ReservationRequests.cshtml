@@ -1,0 +1,360 @@
+ 
+ @page
+@using ClassApp.Pages.AdminPages
+@using Microsoft.AspNetCore.Authorization
+@model ClassApp.Pages.AdminPages.ReservationRequestsModel
+@{
+    ViewData["Title"] = "Reservation Requests";
+    //Layout = "_AdminLayout";
+}
+
+<div class="container mt-4">
+    <h2 class="mb-4">Reservation Requests Management</h2>
+
+    <!-- Approved Reservations -->
+    <div class="card mb-5">
+        <div class="card-header bg-success text-white">
+            <h4>Approved Reservations</h4>
+        </div>
+        <div class="card-body">
+            @if (!Model.ApprovedReservations.Any())
+            {
+                <button type="button" class="btn btn-info" data-bs-toggle="modal" data-bs-target="#noApprovedModal">
+                    View Status
+                </button>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>Instructor</th>
+                                <th>Classroom</th>
+                                <th>Start</th>
+                                <th>End</th>
+                                <th>Term</th>
+                                <th>Recurring</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var reservation in Model.ApprovedReservations)
+                            {
+                                <tr>
+                                    <td>@reservation.Instructor?.Name</td>
+                                    <td>@reservation.Classroom?.Name</td>
+                                    <td>@reservation.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td>@reservation.EndTime.ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td>@reservation.Term?.Name</td>
+                                    <td>@(reservation.IsRecurring ? "Yes" : "No")</td>
+                                    <td>
+                                        <button type="button" class="btn btn-sm btn-danger"
+                                                data-bs-toggle="modal" data-bs-target="#deleteApprovedModal"
+                                                data-id="@reservation.Id">
+                                            Delete
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Pending Reservations -->
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h4>Pending Reservations</h4>
+                </div>
+                <div class="card-body">
+                    @if (!Model.PendingReservations.Any())
+                    {
+                        <button type="button" class="btn btn-info" data-bs-toggle="modal" data-bs-target="#noPendingModal">
+                            View Status
+                        </button>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Instructor</th>
+                                        <th>Classroom</th>
+                                        <th>Start</th>
+                                        <th>End</th>
+                                        <th>Action Type</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var reservation in Model.PendingReservations)
+                                    {
+                                        <tr>
+                                            <td>@reservation.Instructor?.Name</td>
+                                            <td>@reservation.Classroom?.Name</td>
+                                            <td>@reservation.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
+                                            <td>@reservation.EndTime.ToString("dd.MM.yyyy HH:mm")</td>
+                                            <td>@reservation.ActionType</td>
+                                            <td>
+                                                <div class="btn-group">
+                                                    <button type="button" class="btn btn-sm btn-success me-1"
+                                                            data-bs-toggle="modal" data-bs-target="#approveModal"
+                                                            data-id="@reservation.Id">
+                                                        Approve
+                                                    </button>
+                                                    <button type="button" class="btn btn-sm btn-danger"
+                                                            data-bs-toggle="modal" data-bs-target="#rejectModal"
+                                                            data-id="@reservation.Id">
+                                                        Reject
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Conflicting Reservations -->
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header bg-warning text-dark">
+                    <h4>Conflicting Reservation Requests</h4>
+                </div>
+                <div class="card-body">
+                    @if (!Model.ConflictingReservations.Any())
+                    {
+                        <button type="button" class="btn btn-info" data-bs-toggle="modal" data-bs-target="#noConflictingModal">
+                            View Status
+                        </button>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Instructor</th>
+                                        <th>Classroom</th>
+                                        <th>Start</th>
+                                        <th>End</th>
+                                        <th>Action Type</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var reservation in Model.ConflictingReservations)
+                                    {
+                                        string rowClass = reservation.Status == ClassApp.Models.Reservation.ReservationStatus.Approved
+                                            ? "table-success" : "";
+
+                                        <tr class="@rowClass">
+                                            <td>@reservation.Instructor?.Name</td>
+                                            <td>@reservation.Classroom?.Name</td>
+                                            <td>@reservation.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
+                                            <td>@reservation.EndTime.ToString("dd.MM.yyyy HH:mm")</td>
+                                            <td>@reservation.ActionType</td>
+                                            <td>@reservation.Status</td>
+                                            <td>
+                                                @if (reservation.Status == ClassApp.Models.Reservation.ReservationStatus.Approved)
+                                                {
+                                                    <button type="button" class="btn btn-sm btn-danger"
+                                                            data-bs-toggle="modal" data-bs-target="#deleteApprovedModal"
+                                                            data-id="@reservation.Id">
+                                                        Delete
+                                                    </button>
+                                                }
+                                                else
+                                                {
+                                                    <div class="btn-group">
+                                                        <button type="button" class="btn btn-sm btn-success me-1"
+                                                                data-bs-toggle="modal" data-bs-target="#approveModal"
+                                                                data-id="@reservation.Id">
+                                                            Approve
+                                                        </button>
+                                                        <button type="button" class="btn btn-sm btn-danger"
+                                                                data-bs-toggle="modal" data-bs-target="#rejectModal"
+                                                                data-id="@reservation.Id">
+                                                            Reject
+                                                        </button>
+                                                    </div>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+ </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for No Approved Reservations -->
+<div class="modal fade" id="noApprovedModal" tabindex="-1" aria-labelledby="noApprovedModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title" id="noApprovedModalLabel">Approved Reservations Status</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>There are no approved reservations yet.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for No Pending Reservations -->
+<div class="modal fade" id="noPendingModal" tabindex="-1" aria-labelledby="noPendingModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title" id="noPendingModalLabel">Pending Reservations Status</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>There are no pending reservation requests.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for No Conflicting Reservations -->
+<div class="modal fade" id="noConflictingModal" tabindex="-1" aria-labelledby="noConflictingModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title" id="noConflictingModalLabel">Conflicting Reservations Status</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>There are no conflicting reservation requests.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for Delete Approved Reservation -->
+<div class="modal fade" id="deleteApprovedModal" tabindex="-1" aria-labelledby="deleteApprovedModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="deleteApprovedModalLabel">Delete Approved Reservation</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete this approved reservation?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" asp-page-handler="DeleteApproved" id="deleteApprovedForm">
+                    <input type="hidden" id="deleteApprovedId" name="id" value="" />
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for Approve Reservation -->
+<div class="modal fade" id="approveModal" tabindex="-1" aria-labelledby="approveModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="approveModalLabel">Approve Reservation</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to approve this reservation request?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" asp-page-handler="Approve" id="approveForm">
+                    <input type="hidden" id="approveId" name="id" value="" />
+                    <button type="submit" class="btn btn-success">Approve</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for Reject Reservation -->
+<div class="modal fade" id="rejectModal" tabindex="-1" aria-labelledby="rejectModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="rejectModalLabel">Reject Reservation</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to reject this reservation request?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" asp-page-handler="Reject" id="rejectForm">
+                    <input type="hidden" id="rejectId" name="id" value="" />
+                    <button type="submit" class="btn btn-danger">Reject</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // For Delete Approved Modal
+            var deleteApprovedModal = document.getElementById('deleteApprovedModal');
+            deleteApprovedModal.addEventListener('show.bs.modal', function(event) {
+                var button = event.relatedTarget;
+                var id = button.getAttribute('data-id');
+                document.getElementById('deleteApprovedId').value = id;
+            });
+
+            // For Approve Modal
+            var approveModal = document.getElementById('approveModal');
+            approveModal.addEventListener('show.bs.modal', function(event) {
+                var button = event.relatedTarget;
+                var id = button.getAttribute('data-id');
+                document.getElementById('approveId').value = id;
+            });
+
+            // For Reject Modal
+            var rejectModal = document.getElementById('rejectModal');
+            rejectModal.addEventListener('show.bs.modal', function(event) {
+                var button = event.relatedTarget;
+                var id = button.getAttribute('data-id');
+                document.getElementById('rejectId').value = id;
+            });
+        });
+    </script>
+}

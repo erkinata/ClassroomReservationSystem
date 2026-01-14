@@ -1,0 +1,481 @@
+@page
+@using System.Security.Claims
+@model ClassApp.Pages.AdminPages.ControlPanelModel
+@{
+ViewData["Title"] = "Admin Control Panel";
+Layout = "_Layout";
+}
+<h2 class="mb-4">Admin Control Panel</h2>
+<div id="successMessage" class="alert alert-success" style="display: none;">
+    <strong>Success!</strong> <span id="successMessageText">The operation was completed successfully.</span>
+</div>
+<div id="errorMessage" class="alert alert-danger" style="display: none;">
+    <strong>Error!</strong> <span id="errorMessageText">An error occurred.</span>
+</div>
+
+
+<div class="row mb-5">
+    <div class="col-md-12">
+        <div class="card shadow">
+            <div class="card-header text-center bg-primary text-white">
+                <h5 class="mb-0">Academic Year Definition</h5>
+            </div>
+            <div class="card-body d-flex flex-column align-items-center text-center">
+
+                @if (Model.ActiveTerm == null)
+                {
+                    <p class="mb-3">No active academic term is defined</p>
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#termModal">
+                        Create
+                    </button>
+                }
+                else
+                {
+                    <p><strong>Term Name:</strong> @Model.ActiveTerm.Name</p>
+                    <p><strong>Start Date:</strong> @Model.ActiveTerm.StartDate.ToShortDateString()</p>
+                    <p class="mb-3"><strong>End Date:</strong> @Model.ActiveTerm.EndDate.ToShortDateString()</p>
+
+                    <div class="d-flex justify-content-center gap-2">
+                        <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#termModal">
+                            Edit
+                        </button>
+                        <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#terminateModal">
+                            Terminate
+                        </button>
+                    </div>
+                }
+
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@* <--Logs--> *@
+ 
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h4>Logs</h4>
+            </div>
+            <div class="card-body">
+                @if (Model.Logs.Count == 0)
+                {
+                    <p>No logs available.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>User</th>
+                                    <th>Operation</th>
+                                    <th>Status</th>
+                                     <th class="text-end-centered">Description</th>
+                                    
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var log in Model.Logs)
+                                {
+                                    <tr>
+                                        <td>@log.Date.ToString("yyyy-MM-dd HH:mm")</td>
+                                        <td>@log.User?.UserName</td>
+                                        <td>@log.Operation</td>
+                                        <td>
+                                            @if (log.Success)
+                                            {
+                                                <span class="badge bg-success">Success</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-danger">Failed</span>
+                                            }
+                                        </td>
+                                         <td class="text-end-centered">@log.Description</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <nav></nav>
+    <ul class="pagination justify-content-center">
+       @if (Model.Logs.TotalPages > 1)
+{
+    <nav aria-label="Log pagination">
+        <ul class="pagination justify-content-center">
+
+            <li class="page-item @(Model.Logs.HasPreviousPage ? "" : "disabled")">
+                <a class="page-link"
+                   asp-page="ControlPanel"
+                   asp-route-logPageIndex="@(Model.Logs.PageIndex - 1)"
+                   asp-route-userPageIndex="@(Model.Users.PageIndex)">
+                    Previous
+                </a>
+            </li>
+
+            @{
+                int maxPages = 10;
+                int startPage = Math.Max(1, Model.Logs.PageIndex - maxPages / 2);
+                int endPage = Math.Min(Model.Logs.TotalPages, startPage + maxPages - 1);
+
+                if ((endPage - startPage + 1) < maxPages && startPage > 1)
+                {
+                    startPage = Math.Max(1, endPage - maxPages + 1);
+                }
+            }
+
+            @for (var i = startPage; i <= endPage; i++)
+            {
+                <li class="page-item @(i == Model.Logs.PageIndex ? "active" : "")">
+                    <a class="page-link"
+                       asp-page="ControlPanel"
+                       asp-route-logPageIndex="@i"
+                       asp-route-userPageIndex="@(Model.Users.PageIndex)">
+                        @i
+                    </a>
+                </li>
+            }
+
+            <li class="page-item @(Model.Logs.HasNextPage ? "" : "disabled")">
+                <a class="page-link"
+                   asp-page="ControlPanel"
+                   asp-route-logPageIndex="@(Model.Logs.PageIndex + 1)"
+                   asp-route-userPageIndex="@(Model.Users.PageIndex)">
+                    Next
+                </a>
+            </li>
+
+        </ul>
+    </nav>
+}
+
+</div>
+
+
+
+<div class="row mb-5">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4>Classroom List</h4>
+            </div>
+            <div class="card-body">
+                @if (Model.Classrooms.Count == 0)
+                {
+                    <p>No classrooms available.</p>
+                }
+                else
+                {
+                    <div class="list-group">
+                        @foreach (var classroom in Model.Classrooms)
+                        {
+                            <div class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h5>@classroom.Name (Capacity: @classroom.Capacity)</h5>
+                                    <button class="btn btn-sm btn-info" type="button" data-bs-toggle="collapse" 
+                                            data-bs-target="#classroom-@classroom.Id" aria-expanded="false">
+                                        Details
+                                    </button>
+                                </div>
+                                <div class="collapse mt-3" id="classroom-@classroom.Id">
+                                    <div class="card card-body">
+                                        <h6>Description</h6>
+                                        <p>@(string.IsNullOrEmpty(classroom.Description) ? "No description available" : classroom.Description)</p>
+                                        
+                                        <h6>Weekly Schedule</h6>
+                                        <div class="table-responsive">
+                                            <table class="table table-bordered">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Hour</th>
+                                                        <th>Monday</th>
+                                                        <th>Tuesday</th>
+                                                        <th>Wednesday</th>
+                                                        <th>Thursday</th>
+                                                        <th>Friday</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @for (int hour = 9; hour <= 16; hour++)
+                                                    {
+                                                        <tr>
+                                                            <td>@hour:00</td>
+                                                            @for (int day = 1; day <= 5; day++)
+                                                            {
+                                                                <td>
+                                                                    @foreach (var reservation in Model.GetReservationsForClassroomDayHour(classroom.Id, day, hour))
+                                                                    {
+                                                                        <div class="small">@reservation.Instructor?.Name</div>
+                                                                    }
+                                                                </td>
+                                                            }
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        
+                                        <h6>Feedback</h6>
+                                        @{
+                                            var feedbacks = Model.GetFeedback(classroom.Id);
+                                        }
+                                        @if (feedbacks.Count == 0)
+                                        {
+                                            <p>No feedback available for this classroom.</p>
+                                        }
+                                        else
+                                        {
+                                            <div class="list-group">
+                                                @foreach (var feedback in feedbacks)
+                                                {
+                                                    <div class="list-group-item">
+                                                        <div class="d-flex justify-content-between">
+                                                            <div>
+                                                                <strong>@feedback.Instructor?.Name</strong>
+                                                                <span class="text-muted ms-2">@feedback.Date.ToShortDateString()</span>
+                                                            </div>
+                                                            <div>
+                                                                Rating: @feedback.Rating/5
+                                                            </div>
+                                                        </div>
+                                                        <p class="mt-2">@feedback.Comment</p>
+                                                    </div>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+ 
+
+
+
+
+
+
+
+<!-- Term Modal -->
+<div class="modal fade" id="termModal" tabindex="-1" aria-labelledby="termModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="SaveTerm">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="termModalLabel">@(Model.ActiveTerm == null ? "Create" : "Edit") Academic Term</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="Id" value="@(Model.ActiveTerm?.Id ?? 0)" />
+                    
+                    <div class="mb-3">
+                        <label for="termName" class="form-label">Term Name</label>
+                        <input type="text" class="form-control" id="termName" name="Name" value="@(Model.ActiveTerm?.Name)" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="startDate" class="form-label">Start Date</label>
+                        <input type="date" class="form-control" id="startDate" name="StartDate" 
+                               value="@(Model.ActiveTerm?.StartDate.ToString("yyyy-MM-dd"))" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="endDate" class="form-label">End Date</label>
+                        <input type="date" class="form-control" id="endDate" name="EndDate" 
+                               value="@(Model.ActiveTerm?.EndDate.ToString("yyyy-MM-dd"))" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Terminate Modal -->
+<div class="modal fade" id="terminateModal" tabindex="-1" aria-labelledby="terminateModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="TerminateTerm">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="terminateModalLabel">Terminate Academic Term</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-danger">Are you sure you want to terminate the period?</p>
+                    <p>All reservations within the current period will be set to inactive.</p>
+                    <input type="hidden" name="termId" value="@(Model.ActiveTerm?.Id ?? 0)" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Terminate</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+
+@* @section Scripts {
+      <script>
+        function editUser(id) {
+            fetch(`/AdminPages/ControlPanel?handler=UserData&id=${id}`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('userId').value = data.id;
+                    document.getElementById('userName').value = data.name;
+                    document.getElementById('email').value = data.email;
+                    document.getElementById('password').value = '';
+                    document.getElementById('password').placeholder = 'Leave blank to keep current password';
+                    document.getElementById('role').value = data.role;
+
+                    // Update modal title
+                    document.getElementById('accountModalLabel').textContent = 'Edit Account';
+
+                    // Show modal
+                    new bootstrap.Modal(document.getElementById('accountModal')).show();
+                })
+                .catch(error => console.error('Error:', error));
+            
+            // Success message after editing
+           // showSuccessMessage('User edited successfully!');
+        }
+
+        let selectedUserId = null;
+        function deleteUser(id) {
+            selectedUserId = id;
+            const modal = new bootstrap.Modal(document.getElementById('confirmDeleteModal'));
+            modal.show();
+        }
+
+        document.getElementById('confirmDeleteBtn').addEventListener('click', function () {
+            if (!selectedUserId) return;
+
+            fetch(`/AdminPages/ControlPanel?handler=DeleteUser&id=${selectedUserId}`, {
+                method: 'POST',
+                headers: {
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                }
+            })
+            .then(response => {
+                if (response.ok) {
+                    showSuccessMessage('User deleted successfully!');
+                    window.location.reload();
+                } else {
+                    alert('An error occurred while deactivating the user.');
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        });
+
+        document.getElementById('accountModal').addEventListener('show.bs.modal', function (event) {
+            const trigger = event.relatedTarget;
+
+            if (trigger && trigger.getAttribute('data-mode') === 'create') {
+                document.getElementById('userId').value = '';
+                document.getElementById('userName').value = '';
+                document.getElementById('userName').placeholder = 'Enter the Instructor Full Name';
+                document.getElementById('email').value = '';
+                document.getElementById('email').placeholder = 'Create the Instructor E-mail';
+                document.getElementById('password').value = '';
+                document.getElementById('password').placeholder = 'Create a password';
+                document.getElementById('role').value = 'Instructor';
+                document.getElementById('accountModalLabel').textContent = 'Create Account';
+            }
+        });
+
+        // Success message gösterme fonksiyonu
+        function showSuccessMessage(message) {
+            $('#successMessage').text(message);  // Mesajı güncelle
+            $('#successMessage').fadeIn(500).delay(2000).fadeOut(500);  // Fade in/out
+        }
+    </script>
+} *@
+
+@* CLASSROOM İŞLEMLERİ SCRİPT İÇERİĞİ *@
+@* function deleteUser(id) {
+            if (confirm('Are you sure you want to deactivate this user?')) {
+                fetch(`/AdminPages/ControlPanel?handler=DeleteUser&id=${id}`, {
+                    method: 'POST',
+                    headers: {
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                    }
+                })
+                .then(response => {
+                    if (response.ok) {
+                        window.location.reload();
+                    } else {
+                        alert('An error occurred while deactivating the user.');
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+            }
+        } *@
+
+      @* // Clear form fields when modals are opened for new items
+        document.getElementById('classroomModal').addEventListener('show.bs.modal', function (event) {
+            // If the modal is triggered without the edit function
+            if (!event.relatedTarget || event.relatedTarget.tagName === 'BUTTON') {
+                document.getElementById('classroomId').value = '0';
+                document.getElementById('classroomName').value = '';
+                document.getElementById('capacity').value = '';
+                document.getElementById('description').value = '';
+                document.getElementById('classroomModalLabel').textContent = 'Add Classroom';
+            }
+        }); *@
+
+
+         @* function editClassroom(id) {
+            fetch(`/AdminPages/ControlPanel?handler=ClassroomData&id=${id}`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('classroomId').value = data.id;
+                    document.getElementById('classroomName').value = data.name;
+                    document.getElementById('capacity').value = data.capacity;
+                    document.getElementById('description').value = data.description || '';
+                    
+                    // Update modal title
+                    document.getElementById('classroomModalLabel').textContent = 'Edit Classroom';
+                    
+                    // Show modal
+                    new bootstrap.Modal(document.getElementById('classroomModal')).show();
+                })
+                .catch(error => console.error('Error:', error));
+        } *@
+        
+        @* function deleteClassroom(id) {
+            if (confirm('Are you sure you want to delete this classroom?')) {
+                fetch(`/AdminPages/ControlPanel?handler=DeleteClassroom&id=${id}`, {
+                    method: 'POST',
+                    headers: {
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                    }
+                })
+                .then(response => {
+                    if (response.ok) {
+                        window.location.reload();
+                    } else {
+                        alert('An error occurred while deleting the classroom.');
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+            }
+        } *@

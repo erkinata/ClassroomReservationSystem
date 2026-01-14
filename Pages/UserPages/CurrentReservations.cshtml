@@ -1,0 +1,179 @@
+@page
+@using ClassApp.Pages.UserPages
+@using Microsoft.AspNetCore.Authorization
+@model ClassApp.Pages.UserPages.CurrentReservationsModel
+@attribute [Authorize(Roles = "Instructor")]
+
+@{
+    ViewData["Title"] = "My Current Reservations";
+}
+
+<div class="container">
+    <h1 class="mt-4">My Current Reservations</h1>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Approved Reservations</h5>
+            <a asp-page="./ClassReservation" class="btn btn-primary">New Reservation</a>
+        </div>
+        <div class="card-body">
+            @if (Model.ApprovedReservations.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>Classroom</th>
+                                <th>Date</th>
+                                <th>Start Time</th>
+                                <th>End Time</th>
+                                <th>Recurring</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var reservation in Model.ApprovedReservations)
+                            {
+                                <tr>
+                                    <td>@reservation.Classroom.Name</td>
+                                    <td>@reservation.StartTime.ToString("MMM dd, yyyy")</td>
+                                    <td>@reservation.StartTime.ToString("hh:mm tt")</td>
+                                    <td>@reservation.EndTime.ToString("hh:mm tt")</td>
+                                    <td>@(reservation.IsRecurring ? "Yes" : "No")</td>
+                                    <td>
+                                        <a asp-page="./ClassReservation" 
+                                           asp-route-id="@reservation.Id" 
+                                           class="btn btn-sm btn-outline-primary">
+                                            Modify
+                                        </a>
+                                        <button type="button" 
+                                                class="btn btn-sm btn-outline-danger"
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#deleteModal"
+                                                data-reservation-id="@reservation.Id">
+                                            Delete
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info">
+                    You don't have any approved reservations.
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">Pending Reservation Requests</h5>
+        </div>
+        <div class="card-body">
+            @if (Model.PendingReservations.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>Classroom</th>
+                                <th>Date</th>
+                                <th>Start Time</th>
+                                <th>End Time</th>
+                                <th>Recurring</th>
+                                <th>Request Type</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var reservation in Model.PendingReservations)
+                            {
+                                <tr>
+                                    <td>@reservation.Classroom.Name</td>
+                                    <td>@reservation.StartTime.ToString("MMM dd, yyyy")</td>
+                                    <td>@reservation.StartTime.ToString("hh:mm tt")</td>
+                                    <td>@reservation.EndTime.ToString("hh:mm tt")</td>
+                                    <td>@(reservation.IsRecurring ? "Yes" : "No")</td>
+                                    <td>@reservation.ActionType.ToString()</td>
+                                    <td>
+                                        <form method="post" 
+                                              asp-page-handler="CancelRequest" 
+                                              asp-route-id="@reservation.Id" 
+                                              onsubmit="return confirm('Are you sure you want to cancel this request?');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                Cancel Request
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info">
+                    You don't have any pending reservation requests.
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteModalLabel">Confirm Deletion</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                Are you sure you want to delete this reservation?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" id="deleteForm" asp-page-handler="Delete">
+                    <input type="hidden" id="reservationIdToDelete" name="id" value="" />
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const deleteModal = document.getElementById('deleteModal');
+            if (deleteModal) {
+                deleteModal.addEventListener('show.bs.modal', function(event) {
+                    const button = event.relatedTarget;
+                    const reservationId = button.getAttribute('data-reservation-id');
+                    document.getElementById('reservationIdToDelete').value = reservationId;
+                });
+            }
+        });
+    </script>
+}

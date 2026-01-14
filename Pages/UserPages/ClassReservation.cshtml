@@ -1,0 +1,493 @@
+@page
+@using System.Security.Claims
+@model ClassApp.Pages.UserPages.ClassReservationModel
+
+@{ViewData["Title"]= "Classroom Reservation";}
+
+<div class="container-fluid">
+    <h1 class="mt-4">Classroom Reservation</h1>
+
+    <div class="row">
+        <!-- Calendar Section -->
+        <div class="col-md-8">
+            <div class="card mb-4 shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-calendar-alt me-2"></i>Reservation Calendar</h5>
+                </div>
+                <div class="card-body">
+                    <div id="calendar" class="fc-theme-standard"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reservation Form Section -->
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-clipboard-list me-2"></i>Make a Reservation</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" id="reservationForm">
+                        <input type="hidden" asp-for="Reservation.Id" />
+                        <input type="hidden" asp-for="Reservation.InstructorId" value="@User.FindFirst(ClaimTypes.NameIdentifier)?.Value" />
+                        <input type="hidden" asp-for="IsModification" />
+                        
+                        <div class="form-group mb-3">
+                            <label asp-for="Reservation.ClassroomId" class="form-label">Classroom</label>
+                            <select asp-for="Reservation.ClassroomId" class="form-select" asp-items="Model.ClassroomList">
+                                <option value="">-- Select Classroom --</option>
+                            </select>
+                            <span asp-validation-for="Reservation.ClassroomId" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label asp-for="Reservation.StartTime" class="form-label">Start Time</label>
+                            <input asp-for="Reservation.StartTime" class="form-control" type="datetime-local" min="09:00" max="17:00" />
+                            <span asp-validation-for="Reservation.StartTime" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label asp-for="Reservation.EndTime" class="form-label">End Time</label>
+                            <input asp-for="Reservation.EndTime" class="form-control" type="datetime-local" min="09:00" max="17:00" />
+                            <span asp-validation-for="Reservation.EndTime" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <div class="form-check">
+                                <input asp-for="Reservation.IsRecurring" class="form-check-input" type="checkbox" />
+                                <label asp-for="Reservation.IsRecurring" class="form-check-label">Recurring Reservation</label>
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            @if(Model.IsModification)                           
+                            {
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-edit me-2"></i>Submit Modification Request
+                                </button>                         
+                            }                        
+                            else                       
+                            {
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-paper-plane me-2"></i>Submit Request
+                                </button>
+                            }
+                            <a asp-page="./CurrentReservations" class="btn btn-secondary">
+                                <i class="fas fa-times me-2"></i>Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Conflict Warning Modal -->
+<div class="modal fade" id="conflictModal" tabindex="-1" role="dialog" aria-labelledby="conflictModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title" id="conflictModalLabel">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Reservation Conflict
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p id="conflictMessage">There is a conflict with your reservation request. Another reservation already exists for this time period or the request conflicts with a holiday.</p>
+                <p>Do you still want to submit this request?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-2"></i>Cancel
+                </button>
+                <button type="button" id="submitAnyway" class="btn btn-warning">
+                    <i class="fas fa-exclamation-circle me-2"></i>Submit Anyway
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- General Warning Modal -->
+<div class="modal fade" id="warningModal" tabindex="-1" role="dialog" aria-labelledby="warningModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="warningModalLabel">
+                    <i class="fas fa-exclamation-circle me-2"></i>Validation Error
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p id="warningMessage">Please correct the errors before submitting.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-check me-2"></i>OK
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- Font Awesome for icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet" />
+    
+    <!-- FullCalendar 5 with premium plugins -->
+    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@5.10.1/main.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.10.1/main.min.js"></script>
+    
+    <!-- Custom Calendar Styles -->
+    <style>
+        .fc-theme-standard {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .fc-header-toolbar {
+            margin-bottom: 1.5em !important;
+        }
+        
+        .fc-day-today {
+            background-color: rgba(0, 123, 255, 0.1) !important;
+        }
+        
+        .fc-event {
+            border-radius: 3px;
+            padding: 2px 5px;
+            cursor: pointer;
+            font-size: 0.85em;
+        }
+        
+        .fc-event-holiday {
+            background-color: #dc3545 !important;
+            border-color: #dc3545 !important;
+        }
+        
+        .fc-toolbar-title {
+            font-size: 1.5em !important;
+            font-weight: 500 !important;
+        }
+        
+        .tooltip-inner {
+            max-width: 300px;
+            padding: 0.5rem;
+        }
+    </style>
+    
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+    const calendarEl = document.getElementById('calendar');
+    const turkishHolidays = [];
+    
+    // Fetch Turkish public holidays from model data
+    function fetchTurkishHolidays() {
+        // Don't fetch holidays again since they're already included in Model.CalendarEvents
+        // Just extract them for the isHoliday check
+        const calendarEvents = @Html.Raw(Json.Serialize(Model.CalendarEvents));
+        
+        calendarEvents.forEach(event => {
+            if (event.IsHoliday) {
+                turkishHolidays.push({
+                    date: event.Start.split('T')[0], // Get just the date part
+                    name: event.Title
+                });
+            }
+        });
+    }
+    
+    fetchTurkishHolidays();
+    
+    const calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        firstDay: 1, // Start week on Monday (0 = Sunday, 1 = Monday)
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,timeGridDay'
+        },
+        themeSystem: 'bootstrap5',
+        events: @Html.Raw(Json.Serialize(Model.CalendarEvents)),
+        selectable: true,
+        select: function(info) {
+            const startDate = new Date(info.start);
+            const endDate = new Date(info.start); // Use same day but different time
+            
+            startDate.setHours(9, 0, 0);
+            endDate.setHours(10, 0, 0);
+            
+            document.getElementById('Reservation_StartTime').value = formatDateTime(startDate);
+            document.getElementById('Reservation_EndTime').value = formatDateTime(endDate);
+        },
+        eventClick: function(info) {
+            // Show event details when clicking an event
+            const start = new Date(info.event.start);
+            const end = new Date(info.event.end);
+            
+            // Add recurring information to tooltip if applicable
+            const recurringInfo = info.event.extendedProps.isRecurring ? 
+                '<br><span class="badge bg-info">Weekly recurring</span>' : '';
+            
+            const tooltip = 
+                `<div class="p-2">
+                    <strong>${info.event.title}</strong>${recurringInfo}<br>
+                    ${formatDateDisplay(start)} - ${formatTimeDisplay(start)} to ${formatTimeDisplay(end)}
+                </div>`;
+            
+            // Use Bootstrap tooltip
+            $(info.el).tooltip({
+                title: tooltip,
+                html: true,
+                placement: 'top',
+                container: 'body'
+            });
+            
+            $(info.el).tooltip('show');
+        },
+        businessHours: {
+            daysOfWeek: [1, 2, 3, 4, 5], // Monday - Friday
+            startTime: '09:00',
+            endTime: '17:00',
+        },
+        eventDidMount: function(info) {
+            // Add holiday class to holiday events
+            if (info.event.extendedProps.isHoliday) {
+                info.el.classList.add('fc-event-holiday');
+            }
+            
+            // Add recurring indicator to recurring events
+            if (info.event.extendedProps.isRecurring) {
+                // Add a visual indicator for recurring events (a small icon or border)
+                info.el.classList.add('fc-event-recurring');
+                
+                // Add a repeat icon to the event title
+                const eventTitle = info.el.querySelector('.fc-event-title');
+                if (eventTitle) {
+                    const iconHtml = '<i class="fas fa-sync-alt" style="margin-right: 4px;"></i>';
+                    eventTitle.innerHTML = iconHtml + eventTitle.innerHTML;
+                }
+            }
+        }
+    });
+    
+    calendar.render();
+    
+    // Format date for datetime-local input
+    function formatDateTime(date) {
+        return date.getFullYear() + '-' + 
+               String(date.getMonth() + 1).padStart(2, '0') + '-' + 
+               String(date.getDate()).padStart(2, '0') + 'T' + 
+               String(date.getHours()).padStart(2, '0') + ':' + 
+               String(date.getMinutes()).padStart(2, '0');
+    }
+    
+    // Format date for display
+    function formatDateDisplay(date) {
+        return date.toLocaleDateString('tr-TR', { 
+            weekday: 'long', 
+            year: 'numeric', 
+            month: 'long', 
+            day: 'numeric' 
+        });
+    }
+    
+    // Format time for display
+    function formatTimeDisplay(date) {
+        return date.toLocaleTimeString('tr-TR', { 
+            hour: '2-digit', 
+            minute: '2-digit' 
+        });
+    }
+    
+    // Check if a date is a Turkish holiday
+    function isHoliday(date) {
+        // Format date to YYYY-MM-DD and check if it's in holidays array
+        const formattedDate = date.toISOString().split('T')[0]; // YYYY-MM-DD
+        
+        const matchingHoliday = turkishHolidays.find(holiday => 
+            holiday.date === formattedDate
+        );
+        
+        return matchingHoliday !== undefined;
+    }
+    
+    // Handle form submission with conflict checking
+    const form = document.getElementById('reservationForm');
+    
+    form.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    // Basic validation
+    const startTime = new Date(document.getElementById('Reservation_StartTime').value);
+    const endTime = new Date(document.getElementById('Reservation_EndTime').value);
+    const isRecurring = document.getElementById('Reservation_IsRecurring').checked;
+    const classroomId = document.getElementById('Reservation_ClassroomId').value;
+    
+    // Check if classroom is selected
+    if (!classroomId) {
+        document.getElementById('warningMessage').innerHTML = '<strong>Error:</strong> Please select a classroom.';
+        const warningModal = new bootstrap.Modal(document.getElementById('warningModal'));
+        warningModal.show();
+        return;
+    }
+    
+    // Check if times are on the same day
+    if (startTime.getDate() !== endTime.getDate() || 
+        startTime.getMonth() !== endTime.getMonth() || 
+        startTime.getFullYear() !== endTime.getFullYear()) {
+        document.getElementById('warningMessage').innerHTML = '<strong>Error:</strong> Start and end times must be on the same day.';
+        const warningModal = new bootstrap.Modal(document.getElementById('warningModal'));
+        warningModal.show();
+        return;
+    }
+    
+    // Check if end time is after start time
+    if (endTime <= startTime) {
+        document.getElementById('warningMessage').innerHTML = '<strong>Error:</strong> End time must be after start time.';
+        const warningModal = new bootstrap.Modal(document.getElementById('warningModal'));
+        warningModal.show();
+        return;
+    }
+    
+    // Check if times are within 9:00-16:00
+    const startHour = startTime.getHours();
+    const endHour = endTime.getHours();
+    const endMinutes = endTime.getMinutes();
+    
+    if (startHour < 9 || (endHour > 16 || (endHour === 16 && endMinutes > 0))) {
+        document.getElementById('warningMessage').innerHTML = '<strong>Error:</strong> Reservations must be between 9:00 and 16:00.';
+        const warningModal = new bootstrap.Modal(document.getElementById('warningModal'));
+        warningModal.show();
+        return;
+    }
+    
+    // Check for conflicts using AJAX
+    const formData = new FormData(form);
+    
+    try {
+        const response = await fetch('?handler=CheckConflict', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+            }
+        });
+        
+        if (!response.ok) {
+            throw new Error('Network response was not ok');
+        }
+        
+        const result = await response.json();
+        
+        // Build appropriate warning message
+        let warningMessage = '';
+        
+        // Check if the date is a holiday
+        if (result.isHoliday) {
+            warningMessage = `<strong>Warning:</strong> ${startTime.toLocaleDateString('tr-TR', { month: 'long', day: 'numeric' })} 
+                is a public holiday in Turkey. Reservations are not recommended.`;
+            
+            // Add recurring warning if applicable
+            if (isRecurring) {
+                warningMessage += "<br><br><strong>Note:</strong> This is a recurring reservation and all corresponding holidays will be affected.";
+            }
+            
+            document.getElementById('conflictMessage').innerHTML = warningMessage;
+            
+            const conflictModal = new bootstrap.Modal(document.getElementById('conflictModal'));
+            conflictModal.show();
+            
+            // Handle "Submit Anyway" button
+            document.getElementById('submitAnyway').onclick = function() {
+                form.submit();
+            };
+            return;
+        }
+        
+        if (result.hasConflict) {
+            // Show conflict modal with appropriate message
+            warningMessage = '<strong>Warning:</strong> There is a conflict with another reservation. ' +
+                'This time slot is already booked for the selected classroom.';
+            
+            // Add recurring warning if applicable
+            if (isRecurring) {
+                warningMessage += "<br><br><strong>Note:</strong> Since this is a recurring reservation, " +
+                    "the conflict may occur on this date or on a future occurrence.";
+            }
+            
+            document.getElementById('conflictMessage').innerHTML = warningMessage;
+            
+            const conflictModal = new bootstrap.Modal(document.getElementById('conflictModal'));
+            conflictModal.show();
+            
+            // Handle "Submit Anyway" button
+            document.getElementById('submitAnyway').onclick = function() {
+                form.submit();
+            };
+        } else {
+            // No conflict, submit the form
+            form.submit();
+        }
+    } catch (error) {
+        console.error('Error checking for conflicts:', error);
+        document.getElementById('warningMessage').innerHTML = '<strong>Error:</strong> An error occurred while checking for conflicts. Please try again.';
+        const warningModal = new bootstrap.Modal(document.getElementById('warningModal'));
+        warningModal.show();
+    }
+});
+
+    // Add some information about recurring reservations when checkbox is clicked
+    document.getElementById('Reservation_IsRecurring').addEventListener('change', function(e) {
+        const recurringCheckbox = e.target;
+        const recurringInfoId = 'recurring-info';
+        
+        // Remove existing info if it exists
+        const existingInfo = document.getElementById(recurringInfoId);
+        if (existingInfo) {
+            existingInfo.remove();
+        }
+        
+        // Add info if checkbox is checked
+        if (recurringCheckbox.checked) {
+            const infoDiv = document.createElement('div');
+            infoDiv.id = recurringInfoId;
+            infoDiv.className = 'alert alert-info mt-2';
+            infoDiv.innerHTML = `
+                <i class="fas fa-info-circle me-2"></i>
+                This reservation will repeat weekly on the same day and time until the end of the semester.
+            `;
+            
+            // Insert after the parent form-group div
+            recurringCheckbox.closest('.form-group').after(infoDiv);
+        }
+    });
+});
+
+// Add these styles to show recurring events differently
+const styles = document.createElement('style');
+styles.innerHTML = `
+    .fc-event-recurring {
+        border-left: 3px dashed #28a745 !important;
+    }
+`;
+document.head.appendChild(styles);
+
+// Add validation class for classroom dropdown
+document.getElementById('Reservation_ClassroomId').addEventListener('change', function(e) {
+    if (e.target.value) {
+        e.target.classList.remove('is-invalid');
+    } else {
+        e.target.classList.add('is-invalid');
+    }
+});
+
+// Initial check for classroom selection on page load
+window.addEventListener('DOMContentLoaded', function() {
+    const classroomDropdown = document.getElementById('Reservation_ClassroomId');
+    if (classroomDropdown && !classroomDropdown.value) {
+        classroomDropdown.classList.add('is-invalid');
+    }
+});
+</script>
+}

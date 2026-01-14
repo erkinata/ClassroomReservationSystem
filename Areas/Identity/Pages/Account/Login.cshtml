@@ -1,0 +1,204 @@
+﻿@page
+@model LoginModel
+@using ClassApp.Data
+@using Microsoft.EntityFrameworkCore
+@inject ApplicationDbContext DbContext
+
+@{
+    ViewData["Title"] = "Log in";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="mb-0">@ViewData["Title"]</h3>
+                </div>
+                <div class="card-body">
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            @TempData["Success"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+                    
+                    <form id="account" method="post">
+                        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+                        <div class="form-floating mb-3">
+                            <input asp-for="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@example.com" />
+                            <label asp-for="Input.Email" class="form-label">Email</label>
+                            <span asp-validation-for="Input.Email" class="text-danger"></span>
+                        </div>
+                        <div class="form-floating mb-3">
+                            <input asp-for="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="password" />
+                            <label asp-for="Input.Password" class="form-label">Password</label>
+                            <span asp-validation-for="Input.Password" class="text-danger"></span>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" asp-for="Input.RememberMe" />
+                            <label class="form-check-label" asp-for="Input.RememberMe">
+                                @Html.DisplayNameFor(m => m.Input.RememberMe)
+                            </label>
+                        </div>
+                        <div class="d-grid mb-3">
+                            <button id="login-submit" type="submit" class="btn btn-primary">Log in</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <div class="text-center mt-4">
+                <button class="btn btn-outline-secondary me-2" type="button" data-bs-toggle="modal" data-bs-target="#contactModal">
+                    <i class="bi bi-envelope-fill me-1"></i> Contact Us
+                </button>
+                <button class="btn btn-outline-info" type="button" data-bs-toggle="modal" data-bs-target="#feedbackModal">
+                    <i class="bi bi-star-fill me-1"></i> Feedback
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Contact Modal -->
+<div class="modal fade" id="contactModal" tabindex="-1" aria-labelledby="contactModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-secondary text-white">
+                <h5 class="modal-title" id="contactModalLabel">Contact Us</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="contactForm" method="post" asp-page-handler="Contact">
+                    <div class="mb-3">
+                        <label for="contactName" class="form-label">Your Name</label>
+                        <input type="text" class="form-control" id="contactName" name="Name" maxlength="100" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="contactMessage" class="form-label">Message</label>
+                        <textarea class="form-control" id="contactMessage" name="Description" rows="5" maxlength="1000" required></textarea>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-secondary">Send Message</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Feedback Modal -->
+<div class="modal fade" id="feedbackModal" tabindex="-1" aria-labelledby="feedbackModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title" id="feedbackModalLabel">Submit Feedback</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="feedbackForm" method="post" asp-page-handler="Feedback">
+                    <div class="mb-3">
+                        <label for="classroomSelect" class="form-label">Select Classroom</label>
+                        <select class="form-select" id="classroomSelect" name="ClassroomId" required>
+                            <option value="">-- Select Classroom --</option>
+                            @foreach (var classroom in DbContext.Classrooms.Where(c => c.IsActive).ToList())
+                            {
+                                <option value="@classroom.Id">@classroom.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="instructorSelect" class="form-label">Select Instructor</label>
+                        <select class="form-select" id="instructorSelect" name="InstructorId" required disabled>
+                            <option value="">-- First Select a Classroom --</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Rating</label>
+                        <div class="d-flex justify-content-between">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="Rating" id="rating@(i)" value="@i" required>
+                                    <label class="form-check-label" for="rating@(i)">@i</label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="feedbackComment" class="form-label">Comment</label>
+                        <textarea class="form-control" id="feedbackComment" name="Comment" rows="3" maxlength="500" required></textarea>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-info text-white">Submit Feedback</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(document).ready(function() {
+            $('#classroomSelect').change(function() {
+                var classroomId = $(this).val();
+                if (classroomId) {
+                    // Enable the instructor dropdown
+                    $('#instructorSelect').prop('disabled', false);
+                    
+                    // Clear current options
+                    $('#instructorSelect').empty().append('<option value="">-- Loading Instructors --</option>');
+                    
+                    // Fetch instructors who have reservations in this classroom
+                    $.ajax({
+                        url: '?handler=InstructorsByClassroom',
+                        data: { classroomId: classroomId },
+                        type: 'GET',
+                        success: function(result) {
+                            $('#instructorSelect').empty();
+                            if (result.length === 0) {
+                                $('#instructorSelect').append('<option value="">No instructors found</option>');
+                            } else {
+                                $('#instructorSelect').append('<option value="">-- Select Instructor --</option>');
+                                $.each(result, function(i, instructor) {
+                                    $('#instructorSelect').append($('<option></option>').val(instructor.id).text(instructor.name));
+                                });
+                            }
+                        },
+                        error: function() {
+                            $('#instructorSelect').empty().append('<option value="">Error loading instructors</option>');
+                        }
+                    });
+                } else {
+                    // Disable and reset the instructor dropdown
+                    $('#instructorSelect').prop('disabled', true);
+                    $('#instructorSelect').empty().append('<option value="">-- First Select a Classroom --</option>');
+                }
+            });
+            
+            // Show success message in modal if needed
+            @if (TempData["ContactSuccess"] != null)
+            {
+                <text>
+                $(document).ready(function() {
+                    $('#contactModal').modal('show');
+                    $('#contactForm').prepend('<div class="alert alert-success">@TempData["ContactSuccess"]</div>');
+                });
+                </text>
+            }
+            
+            @if (TempData["FeedbackSuccess"] != null)
+            {
+                <text>
+                $(document).ready(function() {
+                    $('#feedbackModal').modal('show');
+                    $('#feedbackForm').prepend('<div class="alert alert-success">@TempData["FeedbackSuccess"]</div>');
+                });
+                </text>
+            }
+        });
+    </script>
+}
